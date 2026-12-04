@@ -30,7 +30,7 @@ import {
   AlertTriangle,
   KeyRound,
   RefreshCw,
-  DollarSign,
+  Euro,
   TrendingUp,
   Landmark,
   BarChart3,
@@ -188,14 +188,14 @@ export const IbkrPage = () => {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Total Value</CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
+              <Euro className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-lg sm:text-2xl font-bold">
                 {mask(
                   formatCurrency(
                     nav ?? totalPositionValue + totalCashValue,
-                    "USD",
+                    "EUR",
                   ),
                 )}
               </div>
@@ -212,7 +212,7 @@ export const IbkrPage = () => {
             </CardHeader>
             <CardContent>
               <div className="text-lg sm:text-2xl font-bold">
-                {mask(formatCurrency(totalCashValue, "USD"))}
+                {mask(formatCurrency(totalCashValue, "EUR"))}
               </div>
               <p className="text-xs text-muted-foreground">
                 {cashBalances.length} currenc
@@ -235,7 +235,7 @@ export const IbkrPage = () => {
                 }`}
               >
                 {mask(
-                  `${totalUnrealizedPnl >= 0 ? "+" : ""}${formatCurrency(totalUnrealizedPnl, "USD")}`,
+                  `${totalUnrealizedPnl >= 0 ? "+" : ""}${formatCurrency(totalUnrealizedPnl, "EUR")}`,
                 )}
               </div>
               <p className="text-xs text-muted-foreground">

@@ -1,4 +1,3 @@
-import { generateId } from "@/utils/id";
 import { useState } from "react";
 import type {
   NetWorthSnapshotV2,
@@ -27,9 +26,11 @@ import {
 } from "@/components/ui/card";
 import { AssetCategoryInput } from "./AssetCategoryInput";
 import { Sparkles } from "lucide-react";
+import { initialSnapshotEntries, mergeSyncedEntry } from "./snapshotEntries";
 
 interface SnapshotFormProps {
   snapshot?: AnyNetWorthSnapshot;
+  previousSnapshot?: AnyNetWorthSnapshot;
   currency: Currency;
   onSubmit: (
     data: Omit<NetWorthSnapshotV2, "id" | "createdAt" | "updatedAt">,
@@ -37,23 +38,26 @@ interface SnapshotFormProps {
   onCancel: () => void;
 }
 
-const convertV1ToV2Entries = (
-  value: number,
-  currency: Currency,
-): AssetEntry[] => {
-  if (value <= 0) return [];
-  return [
-    {
-      id: generateId(),
-      name: "Legacy",
-      amount: value,
-      currency,
-    },
-  ];
+const LegacySnapshotNotice = ({
+  previousSnapshot,
+  editing,
+}: {
+  previousSnapshot?: AnyNetWorthSnapshot;
+  editing: boolean;
+}) => {
+  if (editing || !previousSnapshot || isV2Snapshot(previousSnapshot))
+    return null;
+  return (
+    <p className="text-sm text-muted-foreground">
+      The previous snapshot contains totals with unknown sources. Review the
+      Legacy entries before auto-filling to avoid counting them twice.
+    </p>
+  );
 };
 
 export const SnapshotForm = ({
   snapshot,
+  previousSnapshot,
   currency,
   onSubmit,
   onCancel,
@@ -77,26 +81,21 @@ export const SnapshotForm = ({
   const hasIbkrData = ibkrPositions.length > 0 && ibkrLastSyncAt !== null;
   const hasAnySource = hasCryptoData || hasIbkrData;
 
-  const getInitialEntries = (
-    category: "stocks" | "crypto" | "cash" | "stablecoins",
-  ): AssetEntry[] => {
-    if (!snapshot) return [];
-    if (isV2Snapshot(snapshot)) {
-      return snapshot[category];
-    }
-    return convertV1ToV2Entries(snapshot[category], currency);
-  };
+  const sourceSnapshot = snapshot ?? previousSnapshot;
+  const copyManualOnly = !snapshot;
 
   const [date, setDate] = useState(snapshot?.date || todayLocalISO());
-  const [stocks, setStocks] = useState<AssetEntry[]>(
-    getInitialEntries("stocks"),
+  const [stocks, setStocks] = useState<AssetEntry[]>(() =>
+    initialSnapshotEntries(sourceSnapshot, "stocks", copyManualOnly),
   );
-  const [cryptoEntries, setCryptoEntries] = useState<AssetEntry[]>(
-    getInitialEntries("crypto"),
+  const [cryptoEntries, setCryptoEntries] = useState<AssetEntry[]>(() =>
+    initialSnapshotEntries(sourceSnapshot, "crypto", copyManualOnly),
   );
-  const [cash, setCash] = useState<AssetEntry[]>(getInitialEntries("cash"));
-  const [stablecoins, setStablecoins] = useState<AssetEntry[]>(
-    getInitialEntries("stablecoins"),
+  const [cash, setCash] = useState<AssetEntry[]>(() =>
+    initialSnapshotEntries(sourceSnapshot, "cash", copyManualOnly),
+  );
+  const [stablecoins, setStablecoins] = useState<AssetEntry[]>(() =>
+    initialSnapshotEntries(sourceSnapshot, "stablecoins", copyManualOnly),
   );
   const [notes, setNotes] = useState(snapshot?.notes || "");
 
@@ -106,42 +105,20 @@ export const SnapshotForm = ({
       const cryptoValue = getTotalCryptoValue;
       const stablecoinValue = getTotalStablecoinValue;
 
-      setCryptoEntries([
-        {
-          id: generateId(),
-          name: "Wallets (auto-synced)",
-          amount: cryptoValue,
-          currency: "USD" as Currency,
-        },
-      ]);
-      setStablecoins([
-        {
-          id: generateId(),
-          name: "Wallets (auto-synced)",
-          amount: stablecoinValue,
-          currency: "USD" as Currency,
-        },
-      ]);
+      setCryptoEntries((entries) =>
+        mergeSyncedEntry(entries, "crypto", cryptoValue),
+      );
+      setStablecoins((entries) =>
+        mergeSyncedEntry(entries, "stablecoins", stablecoinValue),
+      );
     }
 
     // Fill stocks & cash from IBKR
     if (hasIbkrData) {
-      setStocks([
-        {
-          id: generateId(),
-          name: "IBKR Positions (auto-synced)",
-          amount: ibkrTotalValue,
-          currency: "USD" as Currency,
-        },
-      ]);
-      setCash([
-        {
-          id: generateId(),
-          name: "IBKR Cash (auto-synced)",
-          amount: ibkrCashValue,
-          currency: "USD" as Currency,
-        },
-      ]);
+      setStocks((entries) =>
+        mergeSyncedEntry(entries, "stocks", ibkrTotalValue),
+      );
+      setCash((entries) => mergeSyncedEntry(entries, "cash", ibkrCashValue));
     }
   };
 
@@ -199,6 +176,11 @@ export const SnapshotForm = ({
               required
             />
           </div>
+
+          <LegacySnapshotNotice
+            previousSnapshot={previousSnapshot}
+            editing={Boolean(snapshot)}
+          />
 
           {hasAnySource && (
             <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border">

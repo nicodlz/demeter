@@ -94,6 +94,7 @@ export const NetWorthPage = () => {
     return (
       <div className="max-w-2xl mx-auto">
         <SnapshotForm
+          previousSnapshot={sortedSnapshots[0]}
           currency={currency}
           onSubmit={handleAddSnapshot}
           onCancel={() => setShowForm(false)}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { AssetEntry, Currency } from "@/schemas";
 import { formatCurrency } from "@/utils/formatters";
 import { usePrivacyMode } from "@/hooks/usePrivacyMode";
+import { roundAmount } from "./snapshotEntries";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,36 @@ interface AssetCategoryInputProps {
   onChange: (entries: AssetEntry[]) => void;
   convert: (amount: number, from: Currency, to: Currency) => number;
 }
+
+const AmountInput = ({
+  amount,
+  onChange,
+}: {
+  amount: number;
+  onChange: (amount: number) => void;
+}) => {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  return (
+    <Input
+      type="number"
+      step="0.01"
+      min="0"
+      placeholder="0.00"
+      value={draft ?? (amount === 0 ? "" : roundAmount(amount).toFixed(2))}
+      onChange={(e) => {
+        const value = e.target.value;
+        setDraft(value);
+        onChange(parseFloat(value) || 0);
+      }}
+      onBlur={() => {
+        if (draft !== null) onChange(roundAmount(parseFloat(draft) || 0));
+        setDraft(null);
+      }}
+      className="w-28"
+    />
+  );
+};
 
 export const AssetCategoryInput = ({
   label,
@@ -96,18 +127,9 @@ export const AssetCategoryInput = ({
                 }
                 className="flex-1 min-w-0"
               />
-              <Input
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="0.00"
-                value={entry.amount || ""}
-                onChange={(e) =>
-                  updateEntry(entry.id, {
-                    amount: parseFloat(e.target.value) || 0,
-                  })
-                }
-                className="w-28"
+              <AmountInput
+                amount={entry.amount}
+                onChange={(amount) => updateEntry(entry.id, { amount })}
               />
               <Select
                 value={entry.currency}
