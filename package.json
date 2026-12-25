@@ -34,6 +34,7 @@
     "jspdf": "^3.0.4",
     "jszip": "^3.10.1",
     "lucide-react": "^0.562.0",
+    "nanocurrency": "^2.5.0",
     "next-themes": "^0.4.6",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^5.4.530",

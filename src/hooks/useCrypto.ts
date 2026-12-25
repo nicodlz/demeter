@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import { useStore } from "../store";
 import { fetchAllWalletsPositions } from "@/services/zerionApi";
 import { fetchAllBitcoinPositions } from "@/services/bitcoinApi";
+import { fetchAllNanoPositions } from "@/services/nanoApi";
 import type { TokenPosition } from "@/schemas";
 
 export const useCrypto = () => {
@@ -37,6 +38,7 @@ export const useCrypto = () => {
       // Separate wallets by type
       const evmWallets = wallets.filter((w) => w.type === "evm" || !w.type);
       const btcWallets = wallets.filter((w) => w.type === "bitcoin");
+      const nanoWallets = wallets.filter((w) => w.type === "nano");
 
       const allPositions: TokenPosition[] = [];
       const allErrors: Array<{
@@ -76,6 +78,17 @@ export const useCrypto = () => {
         allErrors.push(...btcResult.errors);
         const failed = new Set(btcResult.errors.map((item) => item.walletId));
         for (const wallet of btcWallets) {
+          if (!failed.has(wallet.id)) syncedWalletIds.add(wallet.id);
+        }
+      }
+
+      // Sync Nano wallets
+      if (nanoWallets.length > 0) {
+        const nanoResult = await fetchAllNanoPositions(nanoWallets);
+        allPositions.push(...nanoResult.positions);
+        allErrors.push(...nanoResult.errors);
+        const failed = new Set(nanoResult.errors.map((item) => item.walletId));
+        for (const wallet of nanoWallets) {
           if (!failed.has(wallet.id)) syncedWalletIds.add(wallet.id);
         }
       }

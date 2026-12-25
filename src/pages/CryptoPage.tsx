@@ -38,14 +38,14 @@ export const CryptoPage = () => {
   const handleAddWallet = (data: {
     label: string;
     address: string;
-    type: "evm" | "bitcoin";
+    type: "evm" | "bitcoin" | "nano";
   }) => {
     addWallet(data);
   };
 
   const handleEditWallet = (
     id: string,
-    data: { label: string; address: string; type: "evm" | "bitcoin" },
+    data: { label: string; address: string; type: "evm" | "bitcoin" | "nano" },
   ) => {
     updateWallet(id, data);
   };
@@ -56,8 +56,12 @@ export const CryptoPage = () => {
 
   const hasApiKey = Boolean(zerionApiKey);
   const hasBitcoinWallet = wallets.some((wallet) => wallet.type === "bitcoin");
-  const hasEvmWallet = wallets.some((wallet) => wallet.type !== "bitcoin");
-  const canSync = wallets.length > 0 && (hasApiKey || hasBitcoinWallet);
+  const hasNanoWallet = wallets.some((wallet) => wallet.type === "nano");
+  const hasEvmWallet = wallets.some(
+    (wallet) => wallet.type === "evm" || !wallet.type,
+  );
+  const canSync =
+    wallets.length > 0 && (hasApiKey || hasBitcoinWallet || hasNanoWallet);
 
   return (
     <div className="space-y-6">

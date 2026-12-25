@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { CryptoWallet } from "@/schemas";
+import { isValidNanoAddress } from "@/services/nanoApi";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +28,7 @@ interface WalletFormProps {
   onSubmit: (data: {
     label: string;
     address: string;
-    type: "evm" | "bitcoin";
+    type: "evm" | "bitcoin" | "nano";
   }) => void;
 }
 
@@ -39,7 +40,7 @@ export const WalletForm = ({
 }: WalletFormProps) => {
   const [label, setLabel] = useState(wallet?.label ?? "");
   const [address, setAddress] = useState(wallet?.address ?? "");
-  const [walletType, setWalletType] = useState<"evm" | "bitcoin">(
+  const [walletType, setWalletType] = useState<"evm" | "bitcoin" | "nano">(
     wallet?.type ?? "evm",
   );
 
@@ -54,8 +55,15 @@ export const WalletForm = ({
     onOpenChange(false);
   };
 
-  const isValidAddress = (addr: string, type: "evm" | "bitcoin"): boolean => {
+  const isValidAddress = (
+    addr: string,
+    type: "evm" | "bitcoin" | "nano",
+  ): boolean => {
     if (!addr) return false;
+
+    if (type === "nano") {
+      return isValidNanoAddress(addr);
+    }
 
     if (type === "bitcoin") {
       // Bitcoin addresses (Legacy P2PKH, P2SH, Bech32, Bech32m)
@@ -92,7 +100,9 @@ export const WalletForm = ({
               <Label htmlFor="wallet-type">Wallet Type</Label>
               <Select
                 value={walletType}
-                onValueChange={(v: "evm" | "bitcoin") => setWalletType(v)}
+                onValueChange={(v: "evm" | "bitcoin" | "nano") =>
+                  setWalletType(v)
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select wallet type" />
@@ -102,6 +112,7 @@ export const WalletForm = ({
                     EVM (Ethereum, Polygon, etc.)
                   </SelectItem>
                   <SelectItem value="bitcoin">Bitcoin</SelectItem>
+                  <SelectItem value="nano">Nano (XNO)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -112,7 +123,9 @@ export const WalletForm = ({
                 placeholder={
                   walletType === "bitcoin"
                     ? "e.g. Hardware Wallet, Binance..."
-                    : "e.g. MetaMask, Ledger..."
+                    : walletType === "nano"
+                      ? "e.g. Natrium, Nault..."
+                      : "e.g. MetaMask, Ledger..."
                 }
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
@@ -126,7 +139,9 @@ export const WalletForm = ({
                 placeholder={
                   walletType === "bitcoin"
                     ? "1..., 3..., or bc1..."
-                    : "0x... or Solana address"
+                    : walletType === "nano"
+                      ? "nano_... or xrb_..."
+                      : "0x... or Solana address"
                 }
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
@@ -137,7 +152,9 @@ export const WalletForm = ({
                 <p className="text-xs text-destructive">
                   {walletType === "bitcoin"
                     ? "Invalid Bitcoin address. Use Legacy (1...), P2SH (3...), or SegWit (bc1...)."
-                    : "Invalid address format. Enter an EVM (0x...) or Solana address."}
+                    : walletType === "nano"
+                      ? "Invalid Nano address. Use a nano_ or xrb_ address."
+                      : "Invalid address format. Enter an EVM (0x...) or Solana address."}
                 </p>
               )}
             </div>

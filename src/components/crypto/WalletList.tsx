@@ -33,11 +33,11 @@ interface WalletListProps {
   onAdd: (data: {
     label: string;
     address: string;
-    type: "evm" | "bitcoin";
+    type: "evm" | "bitcoin" | "nano";
   }) => void;
   onEdit: (
     id: string,
-    data: { label: string; address: string; type: "evm" | "bitcoin" },
+    data: { label: string; address: string; type: "evm" | "bitcoin" | "nano" },
   ) => void;
   onDelete: (id: string) => void;
 }
@@ -69,7 +69,7 @@ export const WalletList = ({
   const handleSubmit = (data: {
     label: string;
     address: string;
-    type: "evm" | "bitcoin";
+    type: "evm" | "bitcoin" | "nano";
   }) => {
     if (editingWallet) {
       onEdit(editingWallet.id, data);
@@ -114,7 +114,10 @@ export const WalletList = ({
         }
 
         // Default to 'evm' if type not specified or invalid
-        const walletType = type === "bitcoin" || type === "evm" ? type : "evm";
+        const walletType =
+          type === "bitcoin" || type === "nano" || type === "evm"
+            ? type
+            : "evm";
 
         onAdd({ address, label, type: walletType });
         imported++;
@@ -210,10 +213,16 @@ export const WalletList = ({
                         className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
                           wallet.type === "bitcoin"
                             ? "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300"
-                            : "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+                            : wallet.type === "nano"
+                              ? "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300"
+                              : "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
                         }`}
                       >
-                        {wallet.type === "bitcoin" ? "BTC" : "EVM"}
+                        {wallet.type === "bitcoin"
+                          ? "BTC"
+                          : wallet.type === "nano"
+                            ? "XNO"
+                            : "EVM"}
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground font-mono">
